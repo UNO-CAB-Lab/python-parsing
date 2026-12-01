@@ -73,6 +73,7 @@ def LoadSurveyData(databaseName="data.db", surveyName="Survey.xlsx"):
     cur = con.cursor()
     cur.execute("DROP TABLE IF EXISTS FullSurvey")
     cur.execute("CREATE TABLE FullSurvey (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, respondent_id INTEGER NOT NULL, question TEXT NOT NULL, response TEXT NOT NULL, UNIQUE(respondent_id, question) ON CONFLICT REPLACE)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_fullsurvey_question_respondent ON FullSurvey(question, respondent_id)")
     con.commit()
     cur.close()
     qualtricsSurvey = pd.read_excel(surveyName, skiprows=[1])
@@ -252,7 +253,10 @@ def LoadSensorData(databaseName = "data.db", sensorFolder = "./sensorData/", bou
         cur.execute("DROP TABLE IF EXISTS SensorData")
         cur.execute("DROP TABLE IF EXISTS InstrumentData")
     cur.execute("CREATE TABLE IF NOT EXISTS SensorData (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, respondent_id INTEGER NOT NULL, question TEXT NOT NULL, pupil REAL, duration REAL, timeontask REAL, tag TEXT, UNIQUE(respondent_id, question, tag) ON CONFLICT REPLACE)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_sensordata_question_tag ON SensorData(question, tag)")
     cur.execute("CREATE TABLE IF NOT EXISTS InstrumentData (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, respondent_id INTEGER NOT NULL, question TEXT NOT NULL, property TEXT NOT NULL, value REAL, tag TEXT, UNIQUE(respondent_id, question, property, tag) ON CONFLICT REPLACE)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_instrumentdata_question_tag_property ON InstrumentData(question, tag, property)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_instrumentdata_property ON InstrumentData(property)")
     con.commit()
     cur.close()
     folder = sensorFolder
