@@ -72,7 +72,6 @@ Next, activate the Python or Conda environment where you installed `CBACABLab` a
 
 *(Note: On Windows, use double backslashes in JSON paths, e.g., `"C:\\Users\\YourName\\anaconda3\\envs\\cablab\\python.exe"`.)*
 
-Once saved, open **Copilot Chat**, switch to **Agent** mode, and verify `cbacablab` appears under the tools icon.
 
 ---
 
