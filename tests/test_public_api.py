@@ -80,7 +80,7 @@ def test_public_api_exports():
 def test_sample_data_loading_and_sql_queries(sample_database):
     database = sample_database["database"]
     assert sample_database["mapping"]["QID1"] == "Q1"
-    assert sample_database["mapping"]["QID4_4"] == "Q4_4"
+    assert sample_database["mapping"]["QID4"] == "Q4"
 
     with sqlite3.connect(database) as connection:
         counts = {

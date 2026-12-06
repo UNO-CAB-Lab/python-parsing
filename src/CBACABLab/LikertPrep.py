@@ -88,9 +88,9 @@ def CreatePanelData(question_level_columns, respondent_level_columns, tagFilter=
     Args:
         question_level_columns (list): List of question-level columns to include.
         respondent_level_columns (list): List of respondent-level columns to include.
-        tagFilter (list, tuple, or set, optional): Only include these tags from the sensor data.
-        instrumentProperties (list, tuple, or set, optional): Instrument properties to include from the sensor data.
-        databaseName (str, optional): Name of the SQLite database file.
+        tagFilter (list, tuple, or set; optional): Only include these tags from the sensor data.
+        instrumentProperties (list, tuple, or set; optional): Instrument properties to include from the sensor data.
+        databaseName (str, os.PathLike, or sqlite3.Connection; optional): Name of the SQLite database file.
 
     Returns:
         pandas.DataFrame: Merged panel dataset.
