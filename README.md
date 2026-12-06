@@ -2,7 +2,7 @@
 
 This module is part of the UNO's CBA CAB Lab project to expand the labs usage to everyone interested in using it. It provides a set of tools that automatically map question data from Qualtrics to the data that is generated through instruments (iMotions). In this process, it generates a SQLite database that can be used directly.  However, it also contains numerous helpful functions for selecting and filtering the data you want for analysis. This project is managed by Ben Smith, so please reach out to him if you have any questions.
 
-How do I install this module?
+## How do I install this module?
 
 To install this module, you can use pip:
 ```
@@ -12,10 +12,111 @@ pip install CBACABLab
 To install this module with conda, you can use the following command:
 
 ```
-conda install -c tazzben CBACABLab
+conda install -c tazzben -c conda-forge CBACABLab
 ```
 
 If you don't yet have Python installed, we recommend installing Anaconda, which is a open-source distribution of Python that includes useful packages for data analysis. You can download Anaconda from [here](https://www.anaconda.com/products/distribution). We also recommend you install Microsoft [Visual Studio Code](https://code.visualstudio.com/) to work with notebook files.
+
+## Using CBACABLab with AI Assistants (MCP) (Experimental and not recommended for production use)
+
+`CBACABLab` includes a built-in **Model Context Protocol (MCP)** server so you can parse Qualtrics and iMotions files, inspect available variables, and export panel datasets using natural language in **Visual Studio Code** or **Claude Desktop**—without writing Python scripts or notebooks.
+
+All processing runs **locally on your computer**; your survey and biometric sensor files are never uploaded to an external server.
+
+### 1. Install CBACABLab
+
+MCP support is included automatically when you install or update `CBACABLab`:
+
+* **Using pip:**
+  ```bash
+  pip install CBACABLab
+  ```
+* **Using Conda / Anaconda:**
+  ```bash
+  conda install -c tazzben -c conda-forge CBACABLab
+  ```
+
+Next, activate the Python or Conda environment where you installed `CBACABLab` and find the full path to its `python` executable (you will paste this into your AI tool's configuration so it launches the right environment):
+
+* **macOS / Linux:**
+  ```bash
+  which python
+  ```
+* **Windows (Anaconda Prompt):**
+  ```cmd
+  where python
+  ```
+
+---
+
+### 2. Configure Visual Studio Code
+
+1. Open your study folder in VS Code.
+2. Create a file named `.vscode/mcp.json` in that folder (or run **MCP: Open User Configuration** from the Command Palette `Ctrl+Shift+P` / `Cmd+Shift+P` to enable it globally).
+3. Add the following configuration, replacing `/path/to/python` with the path from Step 1:
+
+```json
+{
+  "servers": {
+    "cbacablab": {
+      "command": "/path/to/python",
+      "args": ["-m", "CBACABLab.mcp_server"]
+    }
+  }
+}
+```
+
+*(Note: On Windows, use double backslashes in JSON paths, e.g., `"C:\\Users\\YourName\\anaconda3\\envs\\cablab\\python.exe"`.)*
+
+Once saved, open **Copilot Chat**, switch to **Agent** mode, and verify `cbacablab` appears under the tools icon.
+
+---
+
+### 3. Configure Claude Desktop
+
+1. Open Claude Desktop and go to **Settings > Developer > Edit Config** to open `claude_desktop_config.json`:
+   * **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+   * **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+2. Add the `cbacablab` server entry (replacing `/path/to/python` with the path from Step 1):
+
+```json
+{
+  "mcpServers": {
+    "cbacablab": {
+      "command": "/path/to/python",
+      "args": ["-m", "CBACABLab.mcp_server"]
+    }
+  }
+}
+```
+
+3. Restart Claude Desktop.
+
+---
+
+### 4. Example Prompts & Available Tools
+
+Assuming your study folder contains `Survey.xlsx`, `Survey.csv` (exported from Qualtrics with *Use internal IDs in header* checked), and your `sensorData/` directory, you can ask your AI assistant:
+
+* **Build the database and export a panel CSV from scratch:**
+  > *"Using CBACABLab on `/path/to/study_folder`, build the SQLite database from `Survey.xlsx`, `Survey.csv`, and `sensorData/`, and export `panel.csv` with question-level columns `Q1, Q2, Q3`, respondent-level columns `Q4_4, Q5_4, Q6, Q7`, and instrument properties `Attention, Joy`."*
+* **Inspect variables in an existing database:**
+  > *"List all available survey questions and sensor instrument columns in `data.db` inside `/path/to/study_folder`."*
+* **Export a new panel CSV without re-parsing raw sensor files:**
+  > *"From the existing `data.db` in `/path/to/study_folder`, create `panel_emotions.csv` using `Q1, Q2` as question-level columns, `Q6, Q7` as respondent-level columns, and `Joy, Frustration, Engagement` as instrument properties."*
+
+#### Exposed MCP Tools
+
+| Tool | Purpose |
+| :--- | :--- |
+| `build_database_and_create_panel` | End-to-end pipeline: maps question IDs, loads survey and sensor files (rebuilding `data.db`), and exports `panel.csv`. |
+| `create_panel_data` | Generates a panel CSV from an existing `data.db` without re-parsing raw sensor files. |
+| `list_questions` | Lists all survey questions stored in `data.db`. |
+| `list_instrument_columns` | Lists all iMotions sensor properties stored in `data.db`. |
+| `auto_determine_question_mapping` | Matches Qualtrics QIDs to question names from `Survey.xlsx` and `Survey.csv`. |
+| `load_survey_data` | Loads or replaces the `FullSurvey` table in `data.db`. |
+| `load_sensor_data` | Loads iMotions sensor files into `data.db` (supports tags, bounding boxes, and aggregation methods). |
+
 
 ## Thanks to GitBook
 
