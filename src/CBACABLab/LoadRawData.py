@@ -4,8 +4,10 @@ warnings.filterwarnings("ignore", category=UserWarning, module="openpyxl")
 import sqlite3
 import os
 import json
+from contextlib import closing
 from tqdm import tqdm
 import re
+from ._paths import _database_target, _require_path
 
 def _base_question(q):
     # Strip a trailing _<digits> only if something remains before it
@@ -16,6 +18,7 @@ def LoadSettings(path=None):
     """Load module settings from settings.json (or the given JSON file)."""
     if path is None:
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+    path = _require_path(path, "Settings file")
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 
@@ -34,12 +37,14 @@ def AutoDetermineQuestionIdtoQuestionNameMapping(surveyName="Survey.xlsx", surve
     Automatically determine the mapping from question IDs to question names from a Qualtrics survey Excel file and CSV file.
 
     Args:
-        surveyName (str): The path to the Qualtrics Excel file.
-        surveyCSVName (str): The path to the Qualtrics CSV file.
+        surveyName (str or os.PathLike): The path to the Qualtrics Excel file.
+        surveyCSVName (str or os.PathLike): The path to the Qualtrics CSV file.
 
     Returns:
         dict: A dictionary mapping question IDs to question names.
     """
+    surveyName = _require_path(surveyName, "Survey Excel file")
+    surveyCSVName = _require_path(surveyCSVName, "Survey CSV file")
     qualtricsSurvey = pd.read_excel(surveyName, skiprows=[1])
     qualtricsSurvey.rename(columns=lambda column: _base_question(column.strip()) if isinstance(column, str) else column, inplace=True)
     qualtricsSurveyCSV = pd.read_csv(surveyCSVName)
@@ -60,8 +65,8 @@ def LoadSurveyData(databaseName="data.db", surveyName="Survey.xlsx"):
     Every column after the UserLanguage column is treated as a question. Blank responses are not stored.
 
     Args:
-        databaseName (str; optional): The name of the SQLite database file.
-        surveyName (str; optional): The path to the Qualtrics Excel file.
+        databaseName (str or os.PathLike; optional): The SQLite database file.
+        surveyName (str or os.PathLike; optional): The Qualtrics Excel file.
 
     Returns:
         None
@@ -69,13 +74,7 @@ def LoadSurveyData(databaseName="data.db", surveyName="Survey.xlsx"):
     Raises:
         ValueError: If the UserLanguage column cannot be found.
     """
-    con = sqlite3.connect(databaseName)
-    cur = con.cursor()
-    cur.execute("DROP TABLE IF EXISTS FullSurvey")
-    cur.execute("CREATE TABLE FullSurvey (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, respondent_id INTEGER NOT NULL, question TEXT NOT NULL, response TEXT NOT NULL, UNIQUE(respondent_id, question) ON CONFLICT REPLACE)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_fullsurvey_question_respondent ON FullSurvey(question, respondent_id)")
-    con.commit()
-    cur.close()
+    surveyName = _require_path(surveyName, "Survey Excel file")
     qualtricsSurvey = pd.read_excel(surveyName, skiprows=[1])
     qualtricsSurvey.rename(columns=lambda column: column.strip() if isinstance(column, str) else column, inplace=True)
 
@@ -94,18 +93,25 @@ def LoadSurveyData(databaseName="data.db", surveyName="Survey.xlsx"):
     )
     if marker_index is None:
         raise ValueError("Could not find 'User Language' or 'UserLanguage' column")
-    
-    for _, row in qualtricsSurvey.iterrows():
-        respondent_id = int(row["iMotionsRespondent"])
-        if respondent_id in (99, 999):
-            continue
-        for question in qualtricsSurvey.columns[marker_index + 1:]:
-            response = row[question]
-            if pd.isna(response):
+
+    with closing(sqlite3.connect(_database_target(databaseName))) as con:
+        cur = con.cursor()
+        cur.execute("DROP TABLE IF EXISTS FullSurvey")
+        cur.execute("CREATE TABLE FullSurvey (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, respondent_id INTEGER NOT NULL, question TEXT NOT NULL, response TEXT NOT NULL, UNIQUE(respondent_id, question) ON CONFLICT REPLACE)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_fullsurvey_question_respondent ON FullSurvey(question, respondent_id)")
+        con.commit()
+        cur.close()
+        for _, row in qualtricsSurvey.iterrows():
+            respondent_id = int(row["iMotionsRespondent"])
+            if respondent_id in (99, 999):
                 continue
-            response = str(response)
-            if response.strip():
-                insertRow(con, (respondent_id, str(question), response))
+            for question in qualtricsSurvey.columns[marker_index + 1:]:
+                response = row[question]
+                if pd.isna(response):
+                    continue
+                response = str(response)
+                if response.strip():
+                    insertRow(con, (respondent_id, str(question), response))
 
 
 def insertSensorRow(con, row):
@@ -235,8 +241,8 @@ def LoadSensorData(databaseName = "data.db", sensorFolder = "./sensorData/", bou
     Load sensor data from a folder and insert it into a SQLite database.
 
     Args:
-        databaseName (str; optional): The name of the SQLite database file.
-        sensorFolder (str; optional): The path to the folder containing the sensor data.
+        databaseName (str or os.PathLike; optional): The SQLite database file.
+        sensorFolder (str or os.PathLike; optional): The folder containing the sensor data.
         boundedboxes (list; optional): A list of bounded boxes to filter the data.
         tag (str; optional): A tag to associate with the data.
         rebuild (bool; optional): Whether to rebuild the database.
@@ -247,28 +253,25 @@ def LoadSensorData(databaseName = "data.db", sensorFolder = "./sensorData/", bou
     Returns:
         None
     """
-    con = sqlite3.connect(databaseName)
-    cur = con.cursor()
-    if rebuild:
-        cur.execute("DROP TABLE IF EXISTS SensorData")
-        cur.execute("DROP TABLE IF EXISTS InstrumentData")
-    cur.execute("CREATE TABLE IF NOT EXISTS SensorData (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, respondent_id INTEGER NOT NULL, question TEXT NOT NULL, pupil REAL, duration REAL, timeontask REAL, tag TEXT, UNIQUE(respondent_id, question, tag) ON CONFLICT REPLACE)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_sensordata_question_tag ON SensorData(question, tag)")
-    cur.execute("CREATE TABLE IF NOT EXISTS InstrumentData (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, respondent_id INTEGER NOT NULL, question TEXT NOT NULL, property TEXT NOT NULL, value REAL, tag TEXT, UNIQUE(respondent_id, question, property, tag) ON CONFLICT REPLACE)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_instrumentdata_question_tag_property ON InstrumentData(question, tag, property)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_instrumentdata_property ON InstrumentData(property)")
-    con.commit()
-    cur.close()
-    folder = sensorFolder
-    if not os.path.isdir(folder):
-        raise FileNotFoundError(f"Sensor folder does not exist: {folder}")
-    
+    folder = _require_path(sensorFolder, "Sensor folder", directory=True)
     f = os.listdir(folder)
-    for file in tqdm(f, desc="Processing sensor files"):
-        filename, file_extension = os.path.splitext(file)
-        if file_extension == '.csv':
-            _, respondentid = filename.split('_')
-            if int(respondentid) in (99, 999):
-                continue
-            df = pd.read_csv(folder+file, comment='#', low_memory=low_memory)
-            ExtractData(con, df, int(respondentid), boundedboxes, tag, questionIdtoQuestionName, agg)
+    with closing(sqlite3.connect(_database_target(databaseName))) as con:
+        cur = con.cursor()
+        if rebuild:
+            cur.execute("DROP TABLE IF EXISTS SensorData")
+            cur.execute("DROP TABLE IF EXISTS InstrumentData")
+        cur.execute("CREATE TABLE IF NOT EXISTS SensorData (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, respondent_id INTEGER NOT NULL, question TEXT NOT NULL, pupil REAL, duration REAL, timeontask REAL, tag TEXT, UNIQUE(respondent_id, question, tag) ON CONFLICT REPLACE)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_sensordata_question_tag ON SensorData(question, tag)")
+        cur.execute("CREATE TABLE IF NOT EXISTS InstrumentData (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, respondent_id INTEGER NOT NULL, question TEXT NOT NULL, property TEXT NOT NULL, value REAL, tag TEXT, UNIQUE(respondent_id, question, property, tag) ON CONFLICT REPLACE)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_instrumentdata_question_tag_property ON InstrumentData(question, tag, property)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_instrumentdata_property ON InstrumentData(property)")
+        con.commit()
+        cur.close()
+        for file in tqdm(f, desc="Processing sensor files"):
+            filename, file_extension = os.path.splitext(file)
+            if file_extension == '.csv':
+                _, respondentid = filename.split('_')
+                if int(respondentid) in (99, 999):
+                    continue
+                df = pd.read_csv(folder / file, comment='#', low_memory=low_memory)
+                ExtractData(con, df, int(respondentid), boundedboxes, tag, questionIdtoQuestionName, agg)

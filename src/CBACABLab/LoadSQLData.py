@@ -1,20 +1,30 @@
 import sqlite3
 import pandas as pd
 from .LoadRawData import LoadSettings, _base_question
+from ._paths import _database_target, _require_path
 from functools import partial
+
+
+def _connect_database(databaseName):
+    target = _database_target(databaseName)
+    if isinstance(target, str):
+        return sqlite3.connect(target, uri=target.startswith("file:"))
+    path = _require_path(target, "SQLite database")
+    return sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
+
 
 def ListInstrumentColumns(databaseName="data.db"):
     """
     Return a list of all distinct instrument columns in the InstrumentData table.
 
     Args:
-        databaseName (str or sqlite3.Connection; optional): The path to the SQLite database file or an open connection.
+        databaseName (str, os.PathLike, or sqlite3.Connection; optional): The database path or an open connection.
 
     Returns:
         list: The instrument columns, sorted alphabetically.
     """
     owns_connection = not isinstance(databaseName, sqlite3.Connection)
-    con = sqlite3.connect(databaseName) if owns_connection else databaseName
+    con = _connect_database(databaseName) if owns_connection else databaseName
     try:
         df = pd.read_sql_query(
             "SELECT DISTINCT property FROM InstrumentData ORDER BY property", con
@@ -42,13 +52,13 @@ def ListQuestions(databaseName="data.db"):
     Return a list of all distinct questions in the FullSurvey table.
 
     Args:
-        databaseName (str or sqlite3.Connection; optional): The path to the SQLite database file or an open connection.
+        databaseName (str, os.PathLike, or sqlite3.Connection; optional): The database path or an open connection.
 
     Returns:
         list: The questions, sorted alphabetically.
     """
     owns_connection = not isinstance(databaseName, sqlite3.Connection)
-    con = sqlite3.connect(databaseName) if owns_connection else databaseName
+    con = _connect_database(databaseName) if owns_connection else databaseName
     try:
         df = pd.read_sql_query(
             "SELECT DISTINCT question FROM FullSurvey ORDER BY question", con
@@ -67,7 +77,7 @@ def LoadQuestionsWide(questions, databaseName="data.db"):
 
     Args:
         questions (list): The questions to include as columns. Duplicates are ignored.
-        databaseName (str or sqlite3.Connection; optional): The path to the SQLite database file or an open connection.
+        databaseName (str, os.PathLike, or sqlite3.Connection; optional): The database path or an open connection.
 
     Returns:
         pandas.DataFrame: A respondent_id column followed by one column per question.
@@ -95,7 +105,7 @@ def LoadQuestionsWide(questions, databaseName="data.db"):
     )
 
     owns_connection = not isinstance(databaseName, sqlite3.Connection)
-    con = sqlite3.connect(databaseName) if owns_connection else databaseName
+    con = _connect_database(databaseName) if owns_connection else databaseName
     try:
         df = pd.read_sql_query(sql, con, params=questions)
     finally:
@@ -174,7 +184,7 @@ def LoadSurveyWithSensorDataWide(questions, databaseName="data.db", tagFilter=No
         questions (list): The questions to include. Duplicates are ignored.
         tagFilter (str, optional): Filter for specific tags in the sensor data.
         instrumentProperties (list, optional): List of instrument properties to include from the instrument data.
-        databaseName (str or sqlite3.Connection; optional): The path to the SQLite database file or an open connection.
+        databaseName (str, os.PathLike, or sqlite3.Connection; optional): The database path or an open connection.
 
     Returns:
         pandas.DataFrame: One row per (respondent_id, question) with the survey response
@@ -215,7 +225,7 @@ def LoadSurveyWithSensorDataWide(questions, databaseName="data.db", tagFilter=No
 
 
     owns_connection = not isinstance(databaseName, sqlite3.Connection)
-    con = sqlite3.connect(databaseName) if owns_connection else databaseName
+    con = _connect_database(databaseName) if owns_connection else databaseName
     try:
         survey = pd.read_sql_query(
             "SELECT respondent_id, question, response FROM FullSurvey "
@@ -279,7 +289,7 @@ def LoadSurveyWithSensorDataLong(questions, databaseName="data.db", tagFilter=No
 
     Args:
         questions (list): The questions to include. Duplicates are ignored.
-        databaseName (str or sqlite3.Connection; optional): The path to the SQLite database file or an open connection.
+        databaseName (str, os.PathLike, or sqlite3.Connection; optional): The database path or an open connection.
         tagFilter (list, tuple, or set; optional): If provided, only include rows with a tag in this set.
         instrumentProperties (list; optional): A list of instrument properties to include.
 
@@ -322,7 +332,7 @@ def LoadSurveyWithSensorDataLong(questions, databaseName="data.db", tagFilter=No
         propertyParams = []
 
     owns_connection = not isinstance(databaseName, sqlite3.Connection)
-    con = sqlite3.connect(databaseName) if owns_connection else databaseName
+    con = _connect_database(databaseName) if owns_connection else databaseName
     try:
         survey = pd.read_sql_query(
             "SELECT respondent_id, question, response FROM FullSurvey "

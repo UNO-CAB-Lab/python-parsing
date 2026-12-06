@@ -17,9 +17,13 @@ conda install -c tazzben -c conda-forge CBACABLab
 
 If you don't yet have Python installed, we recommend installing Anaconda, which is a open-source distribution of Python that includes useful packages for data analysis. You can download Anaconda from [here](https://www.anaconda.com/products/distribution). We also recommend you install Microsoft [Visual Studio Code](https://code.visualstudio.com/) to work with notebook files.
 
+The primary way you should use this module is following the analysis.ipynb notebook, which is included in this repository and with the data from the lab. This notebook will walk you through the process of loading your data, filtering it, and exporting it for analysis.
+
+In the notebook settings, set `STUDY_DIR` to the folder containing `Survey.xlsx`, `Survey.csv`, and `sensorData`. Its default, `.`, is the kernel's current working directory, which may differ from the notebook's folder. The loaders also accept absolute or relative paths and `Path` objects, and expand `~` to the home directory. Relative paths are based on the current working directory. Sensor folder paths do not need a trailing slash. Raw-data loaders can create the database; query functions open ordinary database file paths read-only and require the file to exist. Query functions also accept SQLite connections and special SQLite names or URIs.
+
 ## Using CBACABLab with AI Assistants (MCP) (Experimental and not recommended for production use)
 
-`CBACABLab` includes a built-in **Model Context Protocol (MCP)** server so you can parse Qualtrics and iMotions files, inspect available variables, and export panel datasets using natural language in **Visual Studio Code** or **Claude Desktop**—without writing Python scripts or notebooks.
+`CBACABLab` includes a built-in **Model Context Protocol (MCP)** server so you can parse Qualtrics and iMotions files, inspect available variables, and export panel datasets using natural language in **Visual Studio Code** or **Claude Desktop**—without writing Python scripts or notebooks.  This is not the recommended way to use `CBACABLab` but might make sense in automation pipelines.  Moreover, the use of the package is not as customizable as writing your own scripts or notebooks, so we recommend using the notebook for most use cases.
 
 All processing runs **locally on your computer**; your survey and biometric sensor files are never uploaded to an external server.
 
@@ -103,7 +107,7 @@ Assuming your study folder contains `Survey.xlsx`, `Survey.csv` (exported from Q
 * **Inspect variables in an existing database:**
   > *"List all available survey questions and sensor instrument columns in `data.db` inside `/path/to/study_folder`."*
 * **Export a new panel CSV without re-parsing raw sensor files:**
-  > *"From the existing `data.db` in `/path/to/study_folder`, create `panel_emotions.csv` using `Q1, Q2` as question-level columns, `Q6, Q7` as respondent-level columns, and `Joy, Frustration, Engagement` as instrument properties."*
+  > *"From the existing `data.db` in `/path/to/study_folder`, create `panel_emotions.csv` using `Q1, Q2` as question-level columns, `Q6, Q7` as respondent-level columns, and `Joy, Saccade Amplitude, Engagement` as instrument properties."*
 
 #### Exposed MCP Tools
 
@@ -120,4 +124,4 @@ Assuming your study folder contains `Survey.xlsx`, `Survey.csv` (exported from Q
 
 ## Thanks to GitBook
 
-As an open source project, GitBook has provided our documentation site for free.  We appreciate their support.
+As an open source project, GitBook has provided our documentation site for free.  We appreciate their support. This documentation site will be published soon.

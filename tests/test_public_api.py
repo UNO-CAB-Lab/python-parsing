@@ -11,6 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import CBACABLab
 from CBACABLab import Plots
+from CBACABLab.LoadSQLData import _connect_database
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +27,7 @@ AGREEMENT_SCALE = {
 @pytest.fixture(scope="module")
 def sample_database(tmp_path_factory):
     work_dir = tmp_path_factory.mktemp("sample-data")
-    database = work_dir / "sample.db"
+    database = work_dir / "sample #1?.db"
     sensor_folder = work_dir / "sensorData"
     sensor_folder.mkdir()
     shutil.copyfile(
@@ -37,11 +38,11 @@ def sample_database(tmp_path_factory):
         ROOT / "Survey.xlsx", ROOT / "Survey.csv"
     )
 
-    CBACABLab.LoadSurveyData(databaseName=str(database), surveyName=str(ROOT / "Survey.xlsx"))
+    CBACABLab.LoadSurveyData(databaseName=database, surveyName=ROOT / "Survey.xlsx")
     for tag in ("left", "right"):
         CBACABLab.LoadSensorData(
             databaseName=str(database),
-            sensorFolder=str(sensor_folder) + "/",
+            sensorFolder=sensor_folder if tag == "left" else str(sensor_folder) + "/",
             boundedboxes=[(0, 960, 0, 1080)] if tag == "left" else [(960, 1920, 0, 1080)],
             tag=tag,
             rebuild=tag == "left",
@@ -129,6 +130,109 @@ def test_sample_data_loading_and_sql_queries(sample_database):
         "value",
     } <= set(long.columns)
     assert {"left", "right"} <= set(long["tag"].dropna())
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        lambda path: CBACABLab.ListQuestions(path),
+        lambda path: CBACABLab.ListInstrumentColumns(path),
+        lambda path: CBACABLab.LoadQuestionsWide(["Q1"], path),
+        lambda path: CBACABLab.LoadSurveyWithSensorDataWide(["Q1"], path),
+        lambda path: CBACABLab.LoadSurveyWithSensorDataLong(["Q1"], path),
+    ],
+)
+def test_missing_query_database_is_not_created(tmp_path, query):
+    database = tmp_path / "missing.db"
+    with pytest.raises(FileNotFoundError, match="SQLite database") as exc:
+        query(database)
+    assert str(database) in str(exc.value)
+    assert not database.exists()
+
+
+def test_path_expansion_and_sqlite_connections(sample_database, tmp_path, monkeypatch):
+    study = tmp_path / "study"
+    study.mkdir()
+    database = study / "data.db"
+    shutil.copyfile(sample_database["database"], database)
+    shutil.copyfile(ROOT / "Survey.xlsx", study / "Survey.xlsx")
+    shutil.copyfile(ROOT / "Survey.csv", study / "Survey.csv")
+    sensor_folder = study / "sensorData"
+    sensor_folder.mkdir()
+    shutil.copyfile(ROOT / "sensorData" / "001_00010.csv", sensor_folder / "001_00010.csv")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.chdir(tmp_path)
+
+    mapping = CBACABLab.AutoDetermineQuestionIdtoQuestionNameMapping(
+        "~/study/Survey.xlsx", Path("study/Survey.csv")
+    )
+    assert mapping["QID1"] == "Q1"
+    CBACABLab.LoadSurveyData("~/study/data.db", "~/study/Survey.xlsx")
+    CBACABLab.LoadSensorData(
+        "study/data.db", "~/study/sensorData", questionIdtoQuestionName=mapping
+    )
+    assert "Q1" in CBACABLab.ListQuestions("~/study/data.db")
+    assert "Q1" in CBACABLab.ListQuestions(Path("study/data.db"))
+    assert "Q1" in CBACABLab.ListQuestions(database.as_uri() + "?mode=ro")
+
+    with sqlite3.connect(database) as connection:
+        assert "Q1" in CBACABLab.ListQuestions(connection)
+        assert connection.execute("SELECT COUNT(*) FROM FullSurvey").fetchone()[0] > 0
+
+    uri = "file:test_path_handling?mode=memory&cache=shared"
+    with sqlite3.connect(uri, uri=True) as connection:
+        connection.execute("CREATE TABLE FullSurvey (question TEXT)")
+        connection.execute("INSERT INTO FullSurvey VALUES ('Q1')")
+        connection.commit()
+        assert CBACABLab.ListQuestions(uri) == ["Q1"]
+
+
+def test_query_database_file_is_opened_read_only(sample_database):
+    connection = _connect_database(sample_database["database"])
+    try:
+        with pytest.raises(sqlite3.OperationalError, match="readonly"):
+            connection.execute("CREATE TABLE should_not_exist (value TEXT)")
+    finally:
+        connection.close()
+
+
+def test_invalid_inputs_do_not_modify_database(sample_database, tmp_path):
+    database = tmp_path / "data.db"
+    shutil.copyfile(sample_database["database"], database)
+    with sqlite3.connect(database) as connection:
+        before = {
+            table: connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            for table in ("FullSurvey", "SensorData", "InstrumentData")
+        }
+
+    missing_survey = tmp_path / "missing.xlsx"
+    with pytest.raises(FileNotFoundError, match="Survey Excel file") as exc:
+        CBACABLab.LoadSurveyData(database, missing_survey)
+    assert str(missing_survey) in str(exc.value)
+    with pytest.raises(FileNotFoundError):
+        CBACABLab.LoadSurveyData(tmp_path / "new.db", missing_survey)
+    assert not (tmp_path / "new.db").exists()
+    invalid_survey = tmp_path / "invalid.xlsx"
+    pd.DataFrame({"iMotionsRespondent": [1, 2]}).to_excel(invalid_survey, index=False)
+    with pytest.raises(ValueError, match="User Language"):
+        CBACABLab.LoadSurveyData(database, invalid_survey)
+    with pytest.raises(FileNotFoundError, match="Survey CSV file"):
+        CBACABLab.AutoDetermineQuestionIdtoQuestionNameMapping(
+            ROOT / "Survey.xlsx", tmp_path / "missing.csv"
+        )
+    missing_folder = tmp_path / "missing-sensors"
+    with pytest.raises(FileNotFoundError, match="Sensor folder") as exc:
+        CBACABLab.LoadSensorData(database, missing_folder, rebuild=True)
+    assert str(missing_folder) in str(exc.value)
+    with pytest.raises(NotADirectoryError, match="Sensor folder"):
+        CBACABLab.LoadSensorData(database, ROOT / "Survey.csv", rebuild=True)
+
+    with sqlite3.connect(database) as connection:
+        after = {
+            table: connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            for table in before
+        }
+    assert after == before
 
 
 def test_likert_and_panel_data_api(sample_database):
