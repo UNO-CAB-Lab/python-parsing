@@ -19,7 +19,44 @@ If you don't yet have Python installed, we recommend installing Anaconda, which 
 
 The primary way you should use this module is following the analysis.ipynb notebook, which is included in this repository and with the data from the lab. This notebook will walk you through the process of loading your data, filtering it, and exporting it for analysis.
 
-In the notebook settings, set `STUDY_DIR` to the folder containing `Survey.xlsx`, `Survey.csv`, and `sensorData`. Its default, `.`, is the kernel's current working directory, which may differ from the notebook's folder. The loaders also accept absolute or relative paths and `Path` objects, and expand `~` to the home directory. Relative paths are based on the current working directory. Sensor folder paths do not need a trailing slash. Raw-data loaders can create the database; query functions open ordinary database file paths read-only and require the file to exist. Query functions also accept SQLite connections and special SQLite names or URIs.
+## Using the Notebook Provided by CBA CAB Lab
+
+In the notebook settings, set `STUDY_DIR` to the folder containing `Survey.xlsx`, `Survey.csv`, and `sensorData`. Its default, `.`, is the kernel's current working directory, which may differ from the notebook's folder. The loaders also accept absolute or relative paths and `Path` objects, and expand `~` to the home directory. 
+
+## Methods Provided by CBACABLab
+
+The following methods are provided by `CBACABLab`:
+
+* LoadSurveyData 
+* LoadSensorData
+* AutoDetermineQuestionIdtoQuestionNameMapping
+* ListQuestions
+* LoadQuestionsWide
+* LoadSurveyWithSensorDataLong
+* LoadSurveyWithSensorDataWide
+* ListInstrumentColumns
+* ListLikertScales
+* normalizeSensorDataByRespondent
+* returnDescriptiveStatsByRespondent
+* LikertToK
+* AddLikertColumns
+* CreatePanelData
+* SummaryStatisticsOfCounts
+* SummaryStatisticsOfContinuous
+* ProjectKDEPlot
+* CreateLOESSPlots
+* CreateMultipleLinePlots
+* CreateMultipleLOESSPlots
+* makeHeatMap
+
+Every method has a docstring that describes its purpose, parameters, and return values. You can access the docstring by using the `help()` function in Python. For example, to see the docstring for the `LoadSurveyData` method, you can run:
+
+```python
+from CBACABLab import LoadSurveyData
+help(LoadSurveyData)
+```
+
+This information is also availble when typing in the method name within Visual Studio code.
 
 ## Using CBACABLab with AI Assistants (MCP) (Experimental and not recommended for production use)
 
