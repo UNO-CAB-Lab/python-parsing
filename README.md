@@ -27,27 +27,27 @@ In the notebook settings, set `STUDY_DIR` to the folder containing `Survey.xlsx`
 
 The following methods are provided by `CBACABLab`:
 
-* LoadSurveyData 
-* LoadSensorData
-* AutoDetermineQuestionIdtoQuestionNameMapping
-* ListQuestions
-* LoadQuestionsWide
-* LoadSurveyWithSensorDataLong
-* LoadSurveyWithSensorDataWide
-* ListInstrumentColumns
-* ListLikertScales
-* normalizeSensorDataByRespondent
-* returnDescriptiveStatsByRespondent
-* LikertToK
-* AddLikertColumns
-* CreatePanelData
-* SummaryStatisticsOfCounts
-* SummaryStatisticsOfContinuous
-* ProjectKDEPlot
-* CreateLOESSPlots
-* CreateMultipleLinePlots
-* CreateMultipleLOESSPlots
-* makeHeatMap
+* `LoadSurveyData` loads Qualtrics survey responses into a SQLite database.
+* `LoadSensorData` loads iMotions sensor and instrument data from CSV files into a SQLite database.
+* `AutoDetermineQuestionIdtoQuestionNameMapping` creates a mapping between Qualtrics question IDs and question names.
+* `ListQuestions` returns the distinct survey questions stored in the database.
+* `LoadQuestionsWide` returns survey responses with one respondent per row and each question as a column.
+* `LoadSurveyWithSensorDataLong` combines survey, sensor, and instrument data in long format.
+* `LoadSurveyWithSensorDataWide` combines survey, sensor, and instrument data in wide format.
+* `ListInstrumentColumns` returns the distinct instrument properties stored in the database.
+* `ListLikertScales` returns the Likert scales available in the settings.
+* `normalizeSensorDataByRespondent` normalizes each respondent's sensor columns to a mean of zero and a standard deviation of one.
+* `returnDescriptiveStatsByRespondent` calculates descriptive sensor statistics for each respondent.
+* `LikertToK` converts Likert responses to 0-based numeric values using a selected scale.
+* `AddLikertColumns` adds numeric `k` and scale-bound `bound` columns to a panel dataset.
+* `CreatePanelData` merges question-level and respondent-level data into a single panel dataset.
+* `SummaryStatisticsOfCounts` displays count and percentage distributions for categorical columns.
+* `SummaryStatisticsOfContinuous` displays descriptive statistics for continuous numeric columns.
+* `ProjectKDEPlot` plots kernel density estimates for one or more data series.
+* `CreateLOESSPlots` plots LOESS curves for a response variable at specified bandwidths.
+* `CreateMultipleLinePlots` plots several response columns against a shared x-axis variable.
+* `CreateMultipleLOESSPlots` plots LOESS curves for several response columns and bandwidths.
+* `makeHeatMap` creates a heatmap with one data frame controlling the colors and another supplying annotations.
 
 Every method has a docstring that describes its purpose, parameters, and return values. You can access the docstring by using the `help()` function in Python. For example, to see the docstring for the `LoadSurveyData` method, you can run:
 
