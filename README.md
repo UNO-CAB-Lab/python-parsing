@@ -6,7 +6,7 @@ This module is part of the UNO's CBA CAB Lab project to expand the labs usage to
 
 To install this module, you can use pip:
 ```
-pip install CBACABLab
+python -m pip install CBACABLab
 ```
 
 To install this module with conda, you can use the following command:
@@ -17,11 +17,44 @@ conda install -c tazzben -c conda-forge CBACABLab
 
 If you don't yet have Python installed, we recommend installing Anaconda, which is a open-source distribution of Python that includes useful packages for data analysis. You can download Anaconda from [here](https://www.anaconda.com/products/distribution). We also recommend you install Microsoft [Visual Studio Code](https://code.visualstudio.com/) to work with notebook files.
 
-The primary way you should use this module is following the analysis.ipynb notebook, which is included in this repository and with the data from the lab. This notebook will walk you through the process of loading your data, filtering it, and exporting it for analysis.
+The recommended way to use this module is the `Analysis.ipynb` notebook, included in this repository and with lab-provided data. It walks through loading, filtering, and exporting data. See [Start Here](START_HERE.md) for a short study-folder guide.
+
+## Preparing a Qualtrics Study for iMotions
+
+For a **CBA CAB Lab study**, researchers should provide their lab collaborator access to the Qualtrics survey. CBA CAB Lab staff will add the embedded data fields and question JavaScript before data collection.
+
+The following instructions are for CBA CAB Lab staff and other labs setting up their own studies. Complete them **before collecting data**. CBACABLab uses the resulting identifiers and markers to link survey responses to sensor measurements and assign measurements to questions.
+
+1. **Add embedded data fields in Qualtrics.** In Survey Flow, add an Embedded Data element before the survey blocks with the exact field names `iMotionsStudy` and `iMotionsRespondent`. In the lab's setup, their values come from the panel or URL; creating the fields alone does not populate them. Configure your iMotions/Qualtrics integration to supply the values and verify them in a test export.
+   - `iMotionsStudy` identifies the iMotions study. The current CBACABLab loader matches records using respondent ID, not study ID; do not combine studies with overlapping respondent IDs in the same database.
+   - `iMotionsRespondent` identifies the respondent. CBACABLab reads this field as a numeric respondent ID and matches it to the numeric second part of an iMotions sensor CSV filename, such as `001_00010.csv` for respondent `10`. Rows without a numeric ID are ignored; IDs `99` and `999` are excluded by the current loader.
+2. **Add question markers.** For every survey question, open its JavaScript editor in Qualtrics and add the code in [`qualtrics_script/standard_question.js`](qualtrics_script/standard_question.js). Preserve any existing question-specific JavaScript and check for conflicts instead of blindly overwriting it. The script sends the question's Qualtrics ID as a start marker when the question is ready, and the same ID with `_end` appended as an end marker when the page unloads. CBACABLab uses the paired markers to identify the question's sensor-data window.
+   - Use one question per page with this script. It stores the current question ID in a shared `window` variable, so multiple questions on the same page can produce incorrect end markers.
+3. **Run an end-to-end test before collecting participants.** Run the survey through the actual iMotions setup, export a test survey and sensor file, and confirm that both embedded fields are populated and that the survey respondent ID matches the sensor filename. Check the sensor file's `MarkerName` and `Timestamp` columns for the expected question IDs and corresponding `_end` markers in the correct order, including the final question. Confirm that CBACABLab maps and loads the intended questions and produces sensor data for them. Use the iMotions id of 99 to test as it is automatically excluded from the database. If you are using your own data, confirm that the survey exports and iMotions files have the expected formats and adjust the paths and settings accordingly.
+4. **Send collected survey files and sensor files to the researcher after 10 observations.** This allows the researcher to confirm that the survey and sensor data are being collected correctly before continuing with the study.
+
+For question mapping, export both `Survey.xlsx` and `Survey.csv`, with **Use internal IDs in header** enabled for the CSV. Missing or incorrect identifiers or markers can prevent matching or leave question-level sensor data missing; resolve test failures before collecting study data.
 
 ## Using the Notebook Provided by CBA CAB Lab
 
-In the notebook settings, set `STUDY_DIR` to the folder containing `Survey.xlsx`, `Survey.csv`, and `sensorData`. Its default, `.`, is the kernel's current working directory, which may differ from the notebook's folder. The loaders also accept absolute or relative paths and `Path` objects, and expand `~` to the home directory. 
+1. Open your study folder in VS Code. A lab-provided folder contains `Survey.xlsx`, `Survey.csv`, `sensorData`, and the analysis notebook.
+2. Install CBACABLab as described above, then open the notebook and select the Python kernel for the same environment. The notebook's SurvivalScale example requires the separately installed `SurvivalScale` package.
+3. In the notebook settings, set `STUDY_DIR` to your study folder. Its default, `.`, is the kernel's current working directory, which may differ from the notebook's folder. The loaders also accept absolute or relative paths and `Path` objects, and expand `~` to the home directory.
+4. Review the cells before running them in order, updating example question names and settings for your study. Some cells rebuild sensor data in the database; check their settings before running them. Review intermediate checks and outputs, and do not assume the example models are appropriate for your research question.
+
+If you are using your own data, first confirm that the survey exports and iMotions files match the expected formats and update the notebook paths and settings as needed. MCP is optional and is not required for the notebook workflow.
+
+## Using the AI Skills
+
+Lab-provided study folders may include CBACABLab AI skills. They help compatible assistants explain preparation and analysis choices, ask for missing information, and flag potential modeling problems.
+
+**Installing CBACABLab does not automatically install the skills.** Skill locations and discovery depend on the AI client and its configuration. Open the study folder as your workspace and check your client's skill list before relying on them. In VS Code, use **Chat: Open Customizations** and inspect **Skills**; see the [VS Code skill-location reference](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) for supported locations. The `.agents/skills` directory in this repository is not necessarily discovered by every client or harness.
+
+After confirming discovery, you could ask:
+
+> Use the CBACABLab skills to help me understand my study data. Explain important choices and ask me when information is missing.
+
+Skills are guidance, not a guarantee of correct analysis. Review the notebook and consult a qualified methods expert when needed. See the privacy guidance below before using an AI assistant with study data.
 
 ## Methods Provided by CBACABLab
 
@@ -62,7 +95,7 @@ This information is also availble when typing in the method name within Visual S
 
 `CBACABLab` includes a built-in **Model Context Protocol (MCP)** server so you can parse Qualtrics and iMotions files, inspect available variables, and export panel datasets using natural language in **Visual Studio Code** or **Claude Desktop**—without writing Python scripts or notebooks.  This is not the recommended way to use `CBACABLab` but might make sense in automation pipelines.  Moreover, the use of the package is not as customizable as writing your own scripts or notebooks, so we recommend using the notebook for most use cases.
 
-All processing runs **locally on your computer**; your survey and biometric sensor files are never uploaded to an external server.
+CBACABLab and its MCP server process files locally. However, an AI client may send prompts, selected file contents, tool results, or notebook output to its model provider. Before using an assistant with study data, review your client's settings, institutional policies, and participant-consent requirements. Do not share sensitive data unless authorized.
 
 ### 1. Install CBACABLab
 

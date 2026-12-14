@@ -47,3 +47,12 @@ When using MCP tools for automation:
 * **Keep all processing local:** Never upload or transmit raw survey or biometric sensor files outside the local environment.
 * **Check before overwriting:** Rebuilding `data.db` or overwriting an existing notebook or panel CSV alters files on disk—confirm with the user before overwriting existing files unless they explicitly asked to replace them.
 * **Report clear summaries:** After creating a notebook or running an automated pipeline step, report the resolved paths, key parameters used, and output summary (row count, columns, or cell structure).
+
+## Researcher Understanding and Uncertainty
+
+* Identify the research question, relevant variables, unit of observation, and repeated-measures structure; ask focused questions when unclear instead of guessing from column names or mappings.
+* Separate verified facts, researcher-provided information, and assumptions. Verify package functions and arguments against available documentation or signatures; do not invent APIs or claim unperformed checks.
+* When a consequential choice depends on missing information, explain what is unknown and why it matters. Ask for clarification or recommend methodological advice rather than guessing.
+* Explain in plain language what each consequential step does, why it is proposed, its assumptions, and how it affects the resulting data or interpretation. Ask a specific question that lets the researcher confirm or correct the relevant understanding.
+* Show row and respondent counts and missingness before and after exclusions or filtering, explain the reasons and potential bias, and do not silently drop observations. Report failed checks, warnings, and inconclusive evidence rather than silently changing the workflow.
+* In notebooks, put explanations and checks beside each step. Label exploratory findings and distinguish associations from causal conclusions unless the study design supports causality.

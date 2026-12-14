@@ -20,9 +20,9 @@ Use this guide when loading, inspecting, normalizing, or plotting CBA CAB Lab se
 ## 2. Building Analysis Tables and Normalizing Sensor Measures
 - Use `CreatePanelData` (`question_level_columns`, `respondent_level_columns`, `tagFilter`, `instrumentProperties`, `databaseName`) to build a respondent-by-question panel table combining survey responses and sensor measures.
 - Other table loaders include `LoadQuestionsWide` (survey-only wide by respondent), `LoadSurveyWithSensorDataWide` (one row per respondent and question), and `LoadSurveyWithSensorDataLong` (long format with `tag`, `property`, and `value` fields).
-- Because respondents have different baseline ranges and variability across sensor metrics, use `normalizeSensorDataByRespondent` to center each respondent's sensor values around zero with a standard deviation of `1.0`.
-- Verify per-respondent centering and scaling using `returnDescriptiveStatsByRespondent`.
-- Check for missing values (`NaN`s) and tag coverage (for example, `pupil_right` or `duration_right` may have missing values when gaze or data is absent for a tag/question), and drop missing values explicitly when plotting or modeling.
+- Decide whether within-respondent normalization fits the research question before using `normalizeSensorDataByRespondent`. Explain that it compares values to each respondent's own baseline and variability, changes units to within-person standard deviations, and removes between-person level differences. Ask the researcher whether the within-person comparison is intended.
+- Before normalizing, check for respondents with too few non-missing observations or zero variation; explain where normalization is undefined and agree on how to handle affected observations. Where it is defined, verify centering and scaling with `returnDescriptiveStatsByRespondent`.
+- Check missing values (`NaN`s) and tag coverage (for example, `pupil_right` or `duration_right` may be missing when gaze or data is absent). Report sample sizes and missingness before and after exclusions, explain why observations are excluded and potential bias, and do not silently drop them when plotting or modeling.
 
 ## 3. Exploratory Summaries and Plots
 - **Summary statistics:** Use `SummaryStatisticsOfCounts` for categorical columns (such as `response`) and `SummaryStatisticsOfContinuous` for numeric columns (optionally passing `save=...` to export CSVs).
@@ -31,3 +31,10 @@ Use this guide when loading, inspecting, normalizing, or plotting CBA CAB Lab se
 
 ## 4. Handoff to Estimation
 - Before moving to estimation, confirm variable types, whether a variable is raw vs. within-respondent normalized, respondent/cluster IDs (`respondent_id`), and whether the outcome is continuous, bounded/censored, binary, or ordered Likert.
+
+## 5. Researcher Understanding and Uncertainty
+- Identify the research question, outcome, predictors, unit of observation, and repeated-measures structure; ask focused questions when unclear instead of guessing from column names.
+- Separate verified facts, researcher-provided information, and assumptions. Check package functions and arguments against available documentation or signatures; do not invent APIs or claim unperformed checks.
+- If an important choice depends on missing information, explain what is unknown and why it matters. Ask for clarification or recommend methodological advice rather than guessing.
+- Before consequential steps, explain in plain language what they do, why they are proposed, their assumptions, and their effect on interpretation. Ask a specific question that lets the researcher confirm or correct the relevant understanding.
+- Prefer an inspectable notebook with explanations, checks, and interpretation beside each step. Label exploratory results and distinguish association from causation unless the design supports a causal claim. Report failed checks, warnings, or inconclusive evidence rather than silently changing the analysis.
