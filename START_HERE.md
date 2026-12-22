@@ -21,6 +21,25 @@ For a **CBA CAB Lab study**, provide your lab collaborator access to the Qualtri
 
 For **other labs** setting up their own studies, add `iMotionsStudy` and `iMotionsRespondent` as embedded data fields and add the supplied question-marker JavaScript to every survey question before collecting data. Verify that the identifiers and start/end markers are recorded correctly in an end-to-end test. See [Preparing a Qualtrics Study for iMotions](https://github.com/UNO-CAB-Lab/python-parsing#preparing-a-qualtrics-study-for-imotions) for the script, setup details, and test checklist.
 
+## Delivery Versions
+
+The lab preparing the study folder should fill in this record for each delivery. Use a source revision when a component has no version; mark unknown values as unknown rather than guessing.
+
+- Notebook version or source revision: 0.1.2
+- Skills version or source revision: 0.1.2
+- Recommended CBACABLab version: 0.1.2
+
+You can check the CBACABLab version installed in the selected notebook kernel by running:
+
+```python
+from importlib.metadata import version
+
+print(version("CBACABLab"))
+```
+
+For installation details, package methods, and optional MCP setup, see the [CBACABLab README](https://github.com/UNO-CAB-Lab/python-parsing#readme).
+
+
 ## Using AI Assistance
 
 CBACABLab skills can help a compatible assistant explain analysis decisions and flag potential problems, but they do not install CBACABLab or guarantee correct results. Installing the Python package does not automatically install the skills.
@@ -36,21 +55,3 @@ Review the assistant's suggestions and consult a qualified methods expert when n
 ## Privacy
 
 CBACABLab and its MCP server process files locally, but an AI client may send prompts, selected file contents, tool results, or notebook output to its model provider. Before using an assistant with study data, review your client's settings, institutional policies, and participant-consent requirements. Do not share sensitive data unless authorized.
-
-## Delivery Versions
-
-The lab preparing the study folder should fill in this record for each delivery. Use a source revision when a component has no version; mark unknown values as unknown rather than guessing.
-
-- Notebook version or source revision: not recorded
-- Skills version or source revision: not recorded
-- Recommended CBACABLab version: not recorded
-
-You can check the CBACABLab version installed in the selected notebook kernel by running:
-
-```python
-from importlib.metadata import version
-
-print(version("CBACABLab"))
-```
-
-For installation details, package methods, and optional MCP setup, see the [CBACABLab README](https://github.com/UNO-CAB-Lab/python-parsing#readme).

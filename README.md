@@ -44,18 +44,6 @@ For question mapping, export both `Survey.xlsx` and `Survey.csv`, with **Use int
 
 If you are using your own data, first confirm that the survey exports and iMotions files match the expected formats and update the notebook paths and settings as needed. MCP is optional and is not required for the notebook workflow.
 
-## Using the AI Skills
-
-Lab-provided study folders may include CBACABLab AI skills. They help compatible assistants explain preparation and analysis choices, ask for missing information, and flag potential modeling problems.
-
-**Installing CBACABLab does not automatically install the skills.** Skill locations and discovery depend on the AI client and its configuration. Open the study folder as your workspace and check your client's skill list before relying on them. In VS Code, use **Chat: Open Customizations** and inspect **Skills**; see the [VS Code skill-location reference](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) for supported locations. The `.agents/skills` directory in this repository is not necessarily discovered by every client or harness.
-
-After confirming discovery, you could ask:
-
-> Use the CBACABLab skills to help me understand my study data. Explain important choices and ask me when information is missing.
-
-Skills are guidance, not a guarantee of correct analysis. Review the notebook and consult a qualified methods expert when needed. See the privacy guidance below before using an AI assistant with study data.
-
 ## Methods Provided by CBACABLab
 
 The following methods are provided by `CBACABLab`:
@@ -89,7 +77,21 @@ from CBACABLab import LoadSurveyData
 help(LoadSurveyData)
 ```
 
-This information is also availble when typing in the method name within Visual Studio code.
+This information is also available when typing in the method name within Visual Studio code.
+
+## Using the AI Skills
+
+Lab-provided study folders may include CBACABLab AI skills. They help compatible assistants explain preparation and analysis choices, ask for missing information, and flag potential modeling problems.
+
+**Installing CBACABLab does not automatically install the skills.** Skill locations and discovery depend on the AI client and its configuration. Open the study folder as your workspace and check your client's skill list before relying on them. In VS Code, use **Chat: Open Customizations** and inspect **Skills**; see the [VS Code skill-location reference](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) for supported locations. The `.agents/skills` directory in this repository is not necessarily discovered by every client or harness.
+
+After confirming discovery, you could ask:
+
+> Use the CBACABLab skills to help me understand my study data. Explain important choices and ask me when information is missing.
+
+Skills are guidance, not a guarantee of correct analysis. Review the notebook and consult a qualified methods expert when needed. See the privacy guidance below before using an AI assistant with study data.
+
+
 
 ## Using CBACABLab with AI Assistants (MCP) (Experimental and not recommended for production use)
 
