@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use CBACABLab in your research, please cite it as below."
+title: "CBACABLab: Automated Synchronization and Panel Construction for Qualtrics and iMotions Data"
+abstract: >-
+  CBACABLab is a Python package that synchronizes Qualtrics survey responses with
+  iMotions biometric and eye-tracking sensor streams into a structured SQLite
+  database. It provides built-in utilities for panel dataset construction,
+  respondent-level normalization, Likert-scale conversion, exploratory visualization
+  (KDE, LOESS, heatmaps), and Model Context Protocol (MCP) integration for
+  AI-assisted research workflows.
+type: software
+authors:
+  - family-names: "Smith"
+    given-names: "Ben"
+    affiliation: "University of Nebraska Omaha"
+    orcid: "https://orcid.org/0000-0003-1286-0852"
+repository-code: "https://github.com/UNO-CAB-Lab/python-parsing"
+url: "https://github.com/UNO-CAB-Lab/python-parsing"
+license: MIT
+version: 0.1.2
+date-released: 2026-12-27
+keywords:
+  - qualtrics
+  - imotions
+  - eye-tracking
+  - psychophysiology
+  - behavioral-economics
+  - experimental-economics
+  - panel-data
+  - sqlite
+  - model-context-protocol
+  - mcp
+  - ai-skills
+  - python
+
+
