@@ -25,9 +25,9 @@ For **other labs** setting up their own studies, add `iMotionsStudy` and `iMotio
 
 The lab preparing the study folder should fill in this record for each delivery. Use a source revision when a component has no version; mark unknown values as unknown rather than guessing.
 
-- Notebook version or source revision: 0.1.2
-- Skills version or source revision: 0.1.2
-- Recommended CBACABLab version: 0.1.2
+- Notebook version or source revision: 0.1.3
+- Skills version or source revision: 0.1.3
+- Recommended CBACABLab version: 0.1.3
 
 You can check the CBACABLab version installed in the selected notebook kernel by running:
 

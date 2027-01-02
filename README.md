@@ -99,29 +99,17 @@ Skills are guidance, not a guarantee of correct analysis. Review the notebook an
 
 CBACABLab and its MCP server process files locally. However, an AI client may send prompts, selected file contents, tool results, or notebook output to its model provider. Before using an assistant with study data, review your client's settings, institutional policies, and participant-consent requirements. Do not share sensitive data unless authorized.
 
-### 1. Install CBACABLab
+**What stays local and what may be shared**
 
-MCP support is included automatically when you install or update `CBACABLab`:
+* The server runs on your own computer, including when you start it with `uvx`. `uvx` downloads the package from PyPI, as `pip` does; it does not upload study data.
+* The panel tools return file paths, row counts, column names, and question mappings to the assistant, not respondent rows. **Versions 0.1.2 and earlier always return the first five rows of the panel**, which can include survey answers, demographics, and sensor measurements, so use a newer version with sensitive data.
+* An assistant with access to your files can still open `Survey.csv`, `data.db`, or `panel.csv` directly. Survey exports can contain names, email addresses, IP addresses, and locations. For sensitive studies, use the notebook without an AI assistant, or use a model approved by your institution.
 
-* **Using pip:**
-  ```bash
-  pip install CBACABLab
-  ```
-* **Using Conda / Anaconda:**
-  ```bash
-  conda install -c tazzben -c conda-forge CBACABLab
-  ```
+### 1. Install uv
 
-Next, activate the Python or Conda environment where you installed `CBACABLab` and find the full path to its `python` executable (you will paste this into your AI tool's configuration so it launches the right environment):
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/). You do not need to install Python or CBACABLab separately for the MCP server: `uvx`, which is included with uv, downloads what it needs the first time the server starts. (The notebook still requires the normal `pip` or `conda` installation.)
 
-* **macOS / Linux:**
-  ```bash
-  which python
-  ```
-* **Windows (Anaconda Prompt):**
-  ```cmd
-  where python
-  ```
+If you would rather use an existing Python or Conda environment, see [Using an Existing Python Environment](#using-an-existing-python-environment).
 
 ---
 
@@ -129,21 +117,18 @@ Next, activate the Python or Conda environment where you installed `CBACABLab` a
 
 1. Open your study folder in VS Code.
 2. Create a file named `.vscode/mcp.json` in that folder (or run **MCP: Open User Configuration** from the Command Palette `Ctrl+Shift+P` / `Cmd+Shift+P` to enable it globally).
-3. Add the following configuration, replacing `/path/to/python` with the path from Step 1:
+3. Add the following configuration:
 
 ```json
 {
   "servers": {
     "cbacablab": {
-      "command": "/path/to/python",
-      "args": ["-m", "CBACABLab.mcp_server"]
+      "command": "uvx",
+      "args": ["--python", "3.12", "--from", "CBACABLab", "cbacablab-mcp"]
     }
   }
 }
 ```
-
-*(Note: On Windows, use double backslashes in JSON paths, e.g., `"C:\\Users\\YourName\\anaconda3\\envs\\cablab\\python.exe"`.)*
-
 
 ---
 
@@ -152,20 +137,38 @@ Next, activate the Python or Conda environment where you installed `CBACABLab` a
 1. Open Claude Desktop and go to **Settings > Developer > Edit Config** to open `claude_desktop_config.json`:
    * **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
    * **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
-2. Add the `cbacablab` server entry (replacing `/path/to/python` with the path from Step 1):
+2. Add the `cbacablab` server entry:
 
 ```json
 {
   "mcpServers": {
     "cbacablab": {
-      "command": "/path/to/python",
-      "args": ["-m", "CBACABLab.mcp_server"]
+      "command": "uvx",
+      "args": ["--python", "3.12", "--from", "CBACABLab", "cbacablab-mcp"]
     }
   }
 }
 ```
 
 3. Restart Claude Desktop.
+
+---
+
+### Configuration Options
+
+* **If the client cannot find `uvx`:** replace `"uvx"` with its full path, which you can find with `which uvx` (macOS / Linux) or `where uvx` (Windows). On Windows, use double backslashes in JSON paths.
+* **Using a fixed version:** replace `"CBACABLab"` in `args` with a specific release, in the form `"CBACABLab==X.Y.Z"`, to keep a study on the same version.
+* **Updating:** `uvx` reuses the version it has already downloaded. Run `uvx --refresh --python 3.12 --from CBACABLab python -c "import CBACABLab"` to fetch the latest release, then restart the server.
+* **Row previews (off by default):** to let the panel tools return the first five panel rows to the assistant, add `"env": {"CBACABLAB_MCP_PREVIEW": "1"}` to the `cbacablab` entry. Only do this if you are authorized to share respondent-level data with your AI provider.
+
+#### Using an Existing Python Environment
+
+Install CBACABLab with `pip` or `conda` as described in [How do I install this module?](#how-do-i-install-this-module), activate that environment, and find its Python path with `which python` (macOS / Linux) or `where python` (Windows). Then use these values in the configuration above:
+
+```json
+"command": "/path/to/python",
+"args": ["-m", "CBACABLab.mcp_server"]
+```
 
 ---
 

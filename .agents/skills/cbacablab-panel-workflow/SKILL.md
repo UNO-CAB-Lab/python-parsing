@@ -27,7 +27,7 @@ When the user wants to build a database, inspect columns, or create a panel data
 2. **Question mapping cell:** Map Qualtrics QIDs to question names from `Survey.xlsx` and `Survey.csv`, and print a sample/summary so the user can verify the mapping before loading sensor data.
 3. **Database loading cell:** Load survey data and iMotions sensor data into the SQLite database (`data.db`), clearly showing whether `rebuild=True` is set and displaying table/row counts or loaded columns.
 4. **Column inspection cell:** List available survey questions and sensor instrument columns from the database so the user can verify exact column names (`question_level_columns`, `respondent_level_columns`, `instrument_properties`, `tagFilter`).
-5. **Panel export cell:** Generate the panel DataFrame, save it to CSV (for example, `panel.csv`), and print shape, column names, and a preview (`head()`) so the user can inspect the result.
+5. **Panel export cell:** Generate the panel DataFrame, save it to CSV (for example, `panel.csv`), and print shape, column names, and missingness counts. Do not add a row preview (`head()`) by default; the researcher can open the CSV or add a preview themselves. See the guardrails below on respondent-level data.
 
 Do not collapse an interactive workflow into a single opaque command when the user benefits from seeing each stage in a notebook.
 
@@ -45,6 +45,8 @@ When using MCP tools for automation:
 ## Operational Guardrails
 
 * **Keep all processing local:** Never upload or transmit raw survey or biometric sensor files outside the local environment.
+* **Protect respondent-level data:** Anything the assistant reads, including processed files, notebook output, and MCP tool results, may be sent to its model provider even though processing is local. Do not open `Survey.csv`, `Survey.xlsx`, sensor files, `data.db`, or panel CSVs to read rows, and do not print or read row previews, unless the user confirms that sharing them with this assistant is authorized. Survey exports can contain names, email addresses, IP addresses, and locations.
+* **Leave MCP row previews off:** MCP panel tools return paths, row counts, and column names by default. Do not enable `CBACABLAB_MCP_PREVIEW` yourself; that decision belongs to the researcher.
 * **Check before overwriting:** Rebuilding `data.db` or overwriting an existing notebook or panel CSV alters files on disk—confirm with the user before overwriting existing files unless they explicitly asked to replace them.
 * **Report clear summaries:** After creating a notebook or running an automated pipeline step, report the resolved paths, key parameters used, and output summary (row count, columns, or cell structure).
 

@@ -18,6 +18,25 @@ def _resolve(base_dir: str, target: str) -> str:
     return str((Path(base_dir).expanduser().resolve() / Path(target)).resolve())
 
 
+def _panel_result(panel: Any, db_path: str, csv_path: str) -> dict[str, Any]:
+    """Summarize an exported panel without returning respondent-level rows.
+
+    Tool results may be sent to the AI client's model provider, so rows are included
+    only when the person configuring the server sets CBACABLAB_MCP_PREVIEW=1. This is
+    deliberately not a tool argument, which the assistant could set by itself.
+    """
+    result = {
+        "status": "success",
+        "database_path": db_path,
+        "panel_csv_path": csv_path,
+        "rows": int(len(panel)),
+        "columns": list(panel.columns),
+    }
+    if os.environ.get("CBACABLAB_MCP_PREVIEW", "").strip().lower() in {"1", "true", "yes"}:
+        result["preview_rows"] = panel.head(5).to_dict(orient="records")
+    return result
+
+
 def _require_db(base_dir: str, database_name: str) -> str:
     """Resolve the database path and verify it exists before querying."""
     db_path = _resolve(base_dir, database_name)
@@ -131,15 +150,9 @@ def build_database_and_create_panel(
     Path(out_csv_path).parent.mkdir(parents=True, exist_ok=True)
     panel.to_csv(out_csv_path, index=False)
 
-    return {
-        "status": "success",
-        "database_path": db_path,
-        "panel_csv_path": out_csv_path,
-        "rows": int(len(panel)),
-        "columns": list(panel.columns),
-        "question_mapping": question_mapping,
-        "preview_rows": panel.head(5).to_dict(orient="records"),
-    }
+    result = _panel_result(panel, db_path, out_csv_path)
+    result["question_mapping"] = question_mapping
+    return result
 
 
 @mcp.tool
@@ -281,14 +294,7 @@ def create_panel_data(
     Path(out_csv_path).parent.mkdir(parents=True, exist_ok=True)
     panel.to_csv(out_csv_path, index=False)
 
-    return {
-        "status": "success",
-        "database_path": db_path,
-        "panel_csv_path": out_csv_path,
-        "rows": int(len(panel)),
-        "columns": list(panel.columns),
-        "preview_rows": panel.head(5).to_dict(orient="records"),
-    }
+    return _panel_result(panel, db_path, out_csv_path)
 
 
 def main() -> None:

@@ -9,9 +9,9 @@ Use this guide when loading, inspecting, normalizing, or plotting CBA CAB Lab se
 
 ## 1. Loading Survey and Sensor Data into the Database
 - Study folders typically contain `Survey.xlsx`, `Survey.csv`, and a `sensorData` directory, with a local SQLite/database file (`data.db`) created to store parsed data.
-- Use `AutoDetermineQuestionIdToQuestionNameMapping` to map Qualtrics QIDs to question names.
+- Use `AutoDetermineQuestionIdtoQuestionNameMapping` to map Qualtrics QIDs to question names.
 - Use `LoadSurveyData` (`databaseName`, `surveyName`) to load survey data (typically a one-time setup per database).
-- Use `LoadSensorData` (`databaseName`, `sensorFolder`, `boundedboxes`, `tag`, `rebuild`, `questionIdToQuestionName`, `agg`) to load iMotions sensor measures:
+- Use `LoadSensorData` (`databaseName`, `sensorFolder`, `boundedboxes`, `tag`, `rebuild`, `questionIdtoQuestionName`, `agg`) to load iMotions sensor measures:
   - Screen regions can be defined as pixel bounding boxes `(left, right, top, bottom)` under a `tag` (such as `"left"` or `"right"`), or `boundedboxes=None` if region filtering is not needed.
   - `rebuild=True` clears existing sensor data before loading.
   - Supported `agg` methods include `mean`, `median`, `sum`, `min`, `max`, `std`, and `var`.
@@ -32,7 +32,11 @@ Use this guide when loading, inspecting, normalizing, or plotting CBA CAB Lab se
 ## 4. Handoff to Estimation
 - Before moving to estimation, confirm variable types, whether a variable is raw vs. within-respondent normalized, respondent/cluster IDs (`respondent_id`), and whether the outcome is continuous, bounded/censored, binary, or ordered Likert.
 
-## 5. Researcher Understanding and Uncertainty
+## 5. Protecting Respondent Data
+- Anything the assistant reads, including files, notebook output, and tool results, may be sent to its model provider. Do not open raw survey or sensor files, or print or read respondent-level rows, unless the researcher confirms that sharing them with this assistant is authorized.
+- Prefer shapes, column names, and missingness counts. Summaries and plots can still identify people when groups are small, so check with the researcher before reading them.
+
+## 6. Researcher Understanding and Uncertainty
 - Identify the research question, outcome, predictors, unit of observation, and repeated-measures structure; ask focused questions when unclear instead of guessing from column names.
 - Separate verified facts, researcher-provided information, and assumptions. Check package functions and arguments against available documentation or signatures; do not invent APIs or claim unperformed checks.
 - If an important choice depends on missing information, explain what is unknown and why it matters. Ask for clarification or recommend methodological advice rather than guessing.
